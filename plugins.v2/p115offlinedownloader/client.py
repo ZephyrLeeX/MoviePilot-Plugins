@@ -1,10 +1,97 @@
 import re
-from typing import Any, Dict, Optional
+from types import SimpleNamespace
+from typing import Any, Callable, Dict, List, Optional
 from urllib.parse import urlparse
 
 import requests
 
 from .schemas import ConnectionResult, SubmitResult
+
+
+class P115PluginClient:
+    """Call P115StrmHelper's registered endpoints inside MoviePilot.
+
+    P115StrmHelper marks its HTTP routes as ``auth: bear``.  That auth mode
+    accepts a signed login JWT, not MoviePilot's long-lived system API token.
+    Both plugins run in the same process, so resolving the already registered
+    endpoint avoids storing a user's login credential and preserves the same
+    request/response contract.
+    """
+
+    def __init__(self, api_provider: Callable[[], List[Dict[str, Any]]]) -> None:
+        self.api_provider = api_provider
+
+    def _endpoint(self, endpoint_name: str) -> Optional[Callable[..., Any]]:
+        try:
+            apis = self.api_provider() or []
+        except Exception:
+            return None
+        for api in apis:
+            path = str(api.get("path") or "").rstrip("/")
+            endpoint = api.get("endpoint")
+            if path.rsplit("/", 1)[-1] == endpoint_name and callable(endpoint):
+                return endpoint
+        return None
+
+    @staticmethod
+    def _payload(response: object) -> Optional[Dict[str, Any]]:
+        if isinstance(response, dict):
+            return response
+        if hasattr(response, "model_dump"):
+            value = response.model_dump()
+            return value if isinstance(value, dict) else None
+        if hasattr(response, "dict"):
+            value = response.dict()
+            return value if isinstance(value, dict) else None
+        return None
+
+    @staticmethod
+    def _safe_message(value: object) -> str:
+        return P115HelperClient._safe_message(value)
+
+    def add_offline_task(self, magnet: str) -> SubmitResult:
+        endpoint = self._endpoint("add_offline_task")
+        if not endpoint:
+            return SubmitResult(False, "未找到P115StrmHelper离线下载接口，请确认插件已安装并启用")
+        try:
+            response = endpoint(SimpleNamespace(links=[magnet], path=""))
+        except Exception:
+            return SubmitResult(False, "调用P115StrmHelper离线下载接口失败，请查看插件日志")
+        payload = self._payload(response)
+        if payload is None:
+            return SubmitResult(False, "P115StrmHelper离线下载接口返回格式无效")
+        message = self._safe_message(payload.get("msg") or payload.get("message"))
+        if payload.get("code") != 0:
+            return SubmitResult(False, message or "P115StrmHelper添加离线任务失败")
+        return SubmitResult(True, message or "115离线下载任务添加成功")
+
+    def test_connection(self) -> ConnectionResult:
+        endpoint = self._endpoint("get_status")
+        if not endpoint:
+            return ConnectionResult(False, "未找到P115StrmHelper状态接口，请确认插件已安装并启用")
+        try:
+            response = endpoint()
+        except Exception:
+            return ConnectionResult(False, "调用P115StrmHelper状态接口失败，请查看插件日志")
+        payload = self._payload(response)
+        if payload is None:
+            return ConnectionResult(False, "P115StrmHelper状态接口返回格式无效")
+        if payload.get("code") != 0:
+            message = self._safe_message(payload.get("msg") or payload.get("message"))
+            return ConnectionResult(False, message or "P115StrmHelper状态检查失败")
+
+        data = payload.get("data")
+        if not isinstance(data, dict):
+            return ConnectionResult(False, "P115StrmHelper状态响应缺少data")
+        if not data.get("enabled"):
+            return ConnectionResult(False, "P115StrmHelper插件未启用", data)
+        if not data.get("has_client"):
+            return ConnectionResult(False, "115客户端未初始化，请检查Cookie", data)
+        return ConnectionResult(True, "连接成功，P115StrmHelper和115客户端可用", data)
+
+    @staticmethod
+    def close() -> None:
+        return None
 
 
 class P115HelperClient:

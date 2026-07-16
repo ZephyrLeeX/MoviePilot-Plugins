@@ -9,7 +9,7 @@ P115StrmHelper；MoviePilot、P115StrmHelper 和官方 Docker 镜像均无需修
 - 支持十六进制和 Base32 BTIH 磁力。
 - 支持公开 BitTorrent v1 Torrent，以及包含 v1 `pieces` 的 v1/v2 混合 Torrent。
 - 强制拒绝私有 Torrent、含敏感认证参数的 Tracker、纯 v2 Torrent 和损坏内容。
-- 通过 P115StrmHelper `add_offline_task` API 提交任务，并保持 `path` 为空以进入自动整理链路。
+- 在 MoviePilot 进程内调用 P115StrmHelper 已注册的 `add_offline_task` 接口，并保持 `path` 为空以进入自动整理链路。
 - 非目标下载器请求直接跳过；明确选择 115 后的失败不会回退到其他下载器。
 - 提供不提交真实任务的连接测试。
 
@@ -31,8 +31,7 @@ P115StrmHelper；MoviePilot、P115StrmHelper 和官方 Docker 镜像均无需修
    - 默认：否
    - 路径映射：留空
 3. 配置本插件：
-   - API 根地址默认 `http://127.0.0.1:3001/api/v1/plugin/P115StrmHelper`
-   - Token 填写 MoviePilot API Token
+   - 无需填写 API 地址或 Token；插件会发现同一 MoviePilot 实例中的 P115StrmHelper
    - 保存配置后点击“测试连接”
 4. 只在适合 115 离线下载的订阅中选择“115离线下载”；普通/PT订阅继续使用默认下载器。
 
@@ -56,7 +55,7 @@ P115StrmHelper 建议保持离线下载目录和网盘待整理目录一致，�
 2. 115订阅的原生磁力能记录正确 Hash。
 3. 公开 v1 Torrent 能转换并提交，随后完成115下载、网盘整理、STRM生成和Emby刷新。
 4. 私有、敏感Tracker、纯v2和损坏种子被明确拒绝且不回退。
-5. Token错误、P115StrmHelper未启用和客户端未初始化时显示明确错误。
+5. P115StrmHelper未安装、未启用和客户端未初始化时显示明确错误。
 
 ## 开发验证
 

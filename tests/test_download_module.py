@@ -181,5 +181,7 @@ def test_form_and_api_contract():
     assert form
     assert defaults["downloader_type"] == "p115offline"
     assert defaults["allow_torrent_conversion"] is True
+    assert "api_token" not in defaults
+    assert "helper_base_url" not in defaults
     assert plugin.get_api()[0]["path"] == "/test_connection"
     assert plugin.get_api()[0]["auth"] == "bear"
