@@ -457,7 +457,7 @@ class P115OfflineDownloader(_PluginBase):
     plugin_name = "115离线下载器"
     plugin_desc = "将MoviePilot自定义下载器任务桥接到115网盘STRM助手。"
     plugin_icon = "https://.../u115.png"
-    plugin_version = "0.1.0"
+    plugin_version = "0.1.1"
     plugin_author = "YourName"
     author_url = "https://github.com/YourName"
     plugin_config_prefix = "p115offline_"
@@ -599,10 +599,8 @@ from app.helper.downloader import DownloaderHelper
 if not downloader:
     return None
 
-if not DownloaderHelper().is_downloader(
-    service_type=self._downloader_type,
-    name=downloader,
-):
+downloader_config = DownloaderHelper().get_config(name=downloader)
+if not downloader_config or downloader_config.type != self._downloader_type:
     return None
 ```
 
@@ -1842,7 +1840,7 @@ from .torrent import normalize_download_content
 class P115OfflineDownloader(_PluginBase):
     plugin_name = "115离线下载器"
     plugin_desc = "将MoviePilot自定义下载器任务桥接到115网盘STRM助手。"
-    plugin_version = "0.1.0"
+    plugin_version = "0.1.1"
     plugin_author = "YourName"
     plugin_config_prefix = "p115offline_"
     plugin_order = 90
@@ -1888,10 +1886,8 @@ class P115OfflineDownloader(_PluginBase):
         if not downloader:
             return None
 
-        if not DownloaderHelper().is_downloader(
-            service_type=self._downloader_type,
-            name=downloader,
-        ):
+        downloader_config = DownloaderHelper().get_config(name=downloader)
+        if not downloader_config or downloader_config.type != self._downloader_type:
             return None
 
         normalized = normalize_download_content(content)
@@ -2001,4 +1997,3 @@ path保持空字符串
 - 不会因官方镜像更新覆盖核心补丁；
 - 出现问题时只需停用或卸载桥接插件；
 - 后续可平滑增加任务只读展示和失败恢复。
-

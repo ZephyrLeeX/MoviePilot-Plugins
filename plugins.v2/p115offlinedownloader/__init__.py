@@ -29,7 +29,7 @@ class P115OfflineDownloader(_PluginBase):
     plugin_name = "115离线下载器"
     plugin_desc = "将MoviePilot自定义下载器任务桥接到115网盘STRM助手。"
     plugin_icon = PLUGIN_ICON
-    plugin_version = "0.1.0"
+    plugin_version = "0.1.1"
     plugin_author = "lijx"
     plugin_config_prefix = "p115offline_"
     plugin_order = 90
@@ -90,10 +90,11 @@ class P115OfflineDownloader(_PluginBase):
 
         if not self._enabled or not downloader:
             return None
-        if not DownloaderHelper().is_downloader(
-            service_type=self._downloader_type,
-            name=downloader,
-        ):
+        downloader_config = DownloaderHelper().get_config(name=downloader)
+        configured_type = str(
+            getattr(downloader_config, "type", "") or ""
+        ).strip().lower()
+        if configured_type != self._downloader_type:
             if self._debug:
                 logger.debug("【115离线下载器】当前下载器类型不匹配，跳过")
             return None
