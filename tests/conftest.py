@@ -1,6 +1,7 @@
 import sys
 import types
 from pathlib import Path
+from types import SimpleNamespace
 
 
 PLUGIN_ROOT = Path(__file__).resolve().parents[1] / "plugins.v2"
@@ -31,6 +32,12 @@ class FakeLogger:
 
 class FakeDownloaderHelper:
     registry = {}
+
+    def get_config(self, name=None):
+        service_type = self.registry.get(name)
+        if not service_type:
+            return None
+        return SimpleNamespace(name=name, type=service_type, enabled=True)
 
     def is_downloader(self, service_type=None, service=None, name=None):
         del service

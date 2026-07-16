@@ -58,6 +58,26 @@ def test_non_target_and_missing_downloader_return_none():
     assert plugin.download(*args, downloader="同名115") is None
 
 
+def test_custom_downloader_matches_config_without_system_instance(monkeypatch):
+    plugin = make_plugin()
+    plugin._client = FakeClient()
+    DownloaderHelper.registry = {"115离线下载": "p115offline"}
+    monkeypatch.setattr(
+        DownloaderHelper,
+        "is_downloader",
+        lambda *args, **kwargs: (_ for _ in ()).throw(
+            AssertionError("custom downloader must not require a module instance")
+        ),
+    )
+    result = plugin.download(
+        "magnet:?xt=urn:btih:" + HASH,
+        Path("/media"),
+        "",
+        downloader="115离线下载",
+    )
+    assert result[:3] == ("115离线下载", HASH, "Original")
+
+
 def test_target_success(monkeypatch):
     plugin = make_plugin()
     fake_client = FakeClient()
