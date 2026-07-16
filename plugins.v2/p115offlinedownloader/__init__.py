@@ -29,7 +29,7 @@ class P115OfflineDownloader(_PluginBase):
     plugin_name = "115离线下载器"
     plugin_desc = "将MoviePilot自定义下载器任务桥接到115网盘STRM助手。"
     plugin_icon = PLUGIN_ICON
-    plugin_version = "0.1.2"
+    plugin_version = "0.1.3"
     plugin_author = "lijx"
     plugin_config_prefix = "p115offline_"
     plugin_order = 90
@@ -284,7 +284,7 @@ class P115OfflineDownloader(_PluginBase):
         return form, defaults
 
     def get_page(self) -> None:
-        return None
+        pass
 
     def stop_service(self) -> None:
         if self._client:

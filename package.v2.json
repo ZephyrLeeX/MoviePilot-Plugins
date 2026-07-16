@@ -3,13 +3,14 @@
     "name": "115离线下载器",
     "description": "将MoviePilot自定义下载器任务桥接到115网盘STRM助手。",
     "labels": "下载器,115",
-    "version": "0.1.2",
+    "version": "0.1.3",
     "icon": "https://raw.githubusercontent.com/DDSRem-Dev/MoviePilot-Plugins/main/icons/u115.png",
     "author": "lijx",
     "system_version": ">=2.12.0,<3",
     "level": 1,
     "release": true,
     "history": {
+      "v0.1.3": "移除空数据页入口，插件仅显示设置页面。",
       "v0.1.2": "改为进程内调用P115StrmHelper已注册接口，修复系统API令牌被Bearer鉴权拒绝（HTTP 403）的问题。",
       "v0.1.1": "修复自定义下载器没有系统模块实例时无法匹配p115offline类型的问题。",
       "v0.1.0": "支持磁力和公开v1 Torrent桥接到P115StrmHelper，包含安全校验与连接测试。"

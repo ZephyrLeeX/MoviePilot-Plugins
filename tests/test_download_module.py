@@ -1,3 +1,6 @@
+import ast
+import inspect
+import textwrap
 from pathlib import Path
 
 import app.log
@@ -185,3 +188,7 @@ def test_form_and_api_contract():
     assert "helper_base_url" not in defaults
     assert plugin.get_api()[0]["path"] == "/test_connection"
     assert plugin.get_api()[0]["auth"] == "bear"
+    page_source = textwrap.dedent(inspect.getsource(P115OfflineDownloader.get_page))
+    page_method = ast.parse(page_source).body[0]
+    assert len(page_method.body) == 1
+    assert isinstance(page_method.body[0], ast.Pass)
