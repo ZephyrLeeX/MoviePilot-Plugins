@@ -2,15 +2,15 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple, Union
 
 from app.helper.downloader import DownloaderHelper
+from app.core.plugin import PluginManager
 from app.log import logger
 from app.plugins import _PluginBase
 
-from .client import P115HelperClient
+from .client import P115PluginClient
 from .magnet import mask_hash
 from .torrent import normalize_download_content
 
 
-DEFAULT_BASE_URL = "http://127.0.0.1:3001/api/v1/plugin/P115StrmHelper"
 PLUGIN_ICON = (
     "https://raw.githubusercontent.com/DDSRem-Dev/"
     "MoviePilot-Plugins/main/icons/u115.png"
@@ -29,7 +29,7 @@ class P115OfflineDownloader(_PluginBase):
     plugin_name = "115离线下载器"
     plugin_desc = "将MoviePilot自定义下载器任务桥接到115网盘STRM助手。"
     plugin_icon = PLUGIN_ICON
-    plugin_version = "0.1.1"
+    plugin_version = "0.1.2"
     plugin_author = "lijx"
     plugin_config_prefix = "p115offline_"
     plugin_order = 90
@@ -40,7 +40,7 @@ class P115OfflineDownloader(_PluginBase):
     _allow_torrent_conversion = True
     _include_trackers = True
     _debug = False
-    _client: Optional[P115HelperClient] = None
+    _client: Optional[P115PluginClient] = None
 
     def init_plugin(self, config: dict = None) -> None:
         config = config or {}
@@ -54,18 +54,10 @@ class P115OfflineDownloader(_PluginBase):
         self._include_trackers = _as_bool(config.get("include_trackers"), True)
         self._debug = _as_bool(config.get("debug"), False)
 
-        try:
-            timeout = int(config.get("timeout") or 30)
-        except (TypeError, ValueError):
-            timeout = 30
-
         if self._client:
             self._client.close()
-        self._client = P115HelperClient(
-            base_url=str(config.get("helper_base_url") or DEFAULT_BASE_URL),
-            token=str(config.get("api_token") or ""),
-            timeout=timeout,
-            verify_ssl=_as_bool(config.get("verify_ssl"), True),
+        self._client = P115PluginClient(
+            api_provider=lambda: PluginManager().get_plugin_apis("P115StrmHelper")
         )
 
     def get_state(self) -> bool:
@@ -222,62 +214,6 @@ class P115OfflineDownloader(_PluginBase):
                             },
                             {
                                 "component": "VCol",
-                                "props": {"cols": 12, "md": 8},
-                                "content": [
-                                    {
-                                        "component": "VTextField",
-                                        "props": {
-                                            "model": "helper_base_url",
-                                            "label": "P115StrmHelper API根地址",
-                                        },
-                                    }
-                                ],
-                            },
-                            {
-                                "component": "VCol",
-                                "props": {"cols": 12, "md": 8},
-                                "content": [
-                                    {
-                                        "component": "VTextField",
-                                        "props": {
-                                            "model": "api_token",
-                                            "label": "MoviePilot API Token",
-                                            "type": "password",
-                                        },
-                                    }
-                                ],
-                            },
-                            {
-                                "component": "VCol",
-                                "props": {"cols": 12, "md": 4},
-                                "content": [
-                                    {
-                                        "component": "VTextField",
-                                        "props": {
-                                            "model": "timeout",
-                                            "label": "请求超时（秒）",
-                                            "type": "number",
-                                            "min": 1,
-                                            "max": 120,
-                                        },
-                                    }
-                                ],
-                            },
-                            {
-                                "component": "VCol",
-                                "props": {"cols": 12, "md": 4},
-                                "content": [
-                                    {
-                                        "component": "VSwitch",
-                                        "props": {
-                                            "model": "verify_ssl",
-                                            "label": "验证HTTPS证书",
-                                        },
-                                    }
-                                ],
-                            },
-                            {
-                                "component": "VCol",
                                 "props": {"cols": 12, "md": 4},
                                 "content": [
                                     {
@@ -300,6 +236,8 @@ class P115OfflineDownloader(_PluginBase):
                                             "variant": "tonal",
                                             "text": (
                                                 "请先创建类型为p115offline的非默认自定义下载器。"
+                                                "本插件会在MoviePilot进程内调用P115StrmHelper，"
+                                                "无需填写系统API令牌；"
                                                 "私有Torrent、敏感Tracker和纯v2种子始终会被拒绝；"
                                                 "连接测试使用已保存的配置。"
                                             ),
@@ -339,10 +277,6 @@ class P115OfflineDownloader(_PluginBase):
         defaults = {
             "enabled": False,
             "downloader_type": "p115offline",
-            "helper_base_url": DEFAULT_BASE_URL,
-            "api_token": "",
-            "timeout": 30,
-            "verify_ssl": True,
             "allow_torrent_conversion": True,
             "include_trackers": True,
             "debug": False,

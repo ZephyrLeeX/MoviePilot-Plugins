@@ -1,6 +1,7 @@
 import requests
+from types import SimpleNamespace
 
-from p115offlinedownloader.client import P115HelperClient
+from p115offlinedownloader.client import P115HelperClient, P115PluginClient
 
 
 class FakeResponse:
@@ -113,3 +114,69 @@ def test_connection_statuses():
 
     failed = FakeSession(get=FakeResponse(payload={"code": 1, "msg": "状态失败"}))
     assert client(failed).test_connection().message == "状态失败"
+
+
+class ModelResponse:
+    def __init__(self, **payload):
+        self.payload = payload
+
+    def model_dump(self):
+        return self.payload
+
+
+def test_in_process_client_submit_and_connection():
+    received = None
+
+    def add_task(payload):
+        nonlocal received
+        received = payload
+        return ModelResponse(code=0, msg="已添加", data=None)
+
+    apis = [
+        {"path": "/P115StrmHelper/add_offline_task", "endpoint": add_task},
+        {
+            "path": "/P115StrmHelper/get_status",
+            "endpoint": lambda: ModelResponse(
+                code=0,
+                msg="success",
+                data={"enabled": True, "has_client": True, "running": True},
+            ),
+        },
+    ]
+    direct = P115PluginClient(lambda: apis)
+    result = direct.add_offline_task("magnet:?xt=urn:btih:test")
+    assert result.success is True
+    assert received.links == ["magnet:?xt=urn:btih:test"]
+    assert received.path == ""
+    assert direct.test_connection().success is True
+
+
+def test_in_process_client_missing_invalid_and_failed_endpoints():
+    missing = P115PluginClient(lambda: [])
+    assert "未找到" in missing.add_offline_task("magnet:test").message
+    assert "未找到" in missing.test_connection().message
+
+    invalid = P115PluginClient(
+        lambda: [{"path": "/P115StrmHelper/add_offline_task", "endpoint": lambda payload: object()}]
+    )
+    assert "格式无效" in invalid.add_offline_task("magnet:test").message
+
+    failed = P115PluginClient(
+        lambda: [
+            {
+                "path": "/P115StrmHelper/add_offline_task",
+                "endpoint": lambda payload: {"code": -1, "msg": "添加失败"},
+            }
+        ]
+    )
+    assert failed.add_offline_task("magnet:test").message == "添加失败"
+
+
+def test_in_process_client_accepts_pydantic_v1_shape_and_checks_status():
+    response = SimpleNamespace(
+        dict=lambda: {"code": 0, "data": {"enabled": True, "has_client": False}}
+    )
+    direct = P115PluginClient(
+        lambda: [{"path": "/P115StrmHelper/get_status", "endpoint": lambda: response}]
+    )
+    assert "未初始化" in direct.test_connection().message
